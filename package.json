@@ -1,0 +1,35 @@
+{
+  "name": "local-government-intel-observer",
+  "version": "0.1.0",
+  "description": "Local government intelligence observer - ETL pipeline for public procurement and subsidies",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:migrate": "prisma migrate dev",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "seed": "tsx src/scripts/seed-sources.ts",
+    "scrape:example": "tsx src/scripts/scrape-example.ts",
+    "parse": "tsx src/scripts/parse-raw-pages.ts",
+    "score": "tsx src/scripts/score-items.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.7.1",
+    "next": "^14.0.4",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "playwright": "^1.40.1",
+    "jsdom": "^23.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.6",
+    "@types/react": "^18.2.46",
+    "@types/react-dom": "^18.2.18",
+    "prisma": "^5.7.1",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  }
+}

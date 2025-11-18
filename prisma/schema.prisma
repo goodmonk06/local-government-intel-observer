@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 監視対象の自治体サイト
+model SourceSite {
+  id         String     @id @default(cuid())
+  name       String     // 例: "岐阜市"
+  url        String     @unique
+  type       SiteType   // tender, subsidy, regulation, news
+  prefecture String     // 都道府県名
+  isActive   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  rawPages   RawPage[]
+
+  @@index([prefecture])
+  @@index([type])
+}
+
+// 取得した生HTMLページ
+model RawPage {
+  id         String      @id @default(cuid())
+  sourceId   String
+  fetchedAt  DateTime    @default(now())
+  url        String
+  html       String      @db.Text
+  hash       String      // HTMLコンテンツのハッシュ（重複検出用）
+  parsed     Boolean     @default(false)
+
+  source     SourceSite  @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  intelItems IntelItem[]
+
+  @@unique([sourceId, hash])
+  @@index([parsed])
+  @@index([fetchedAt])
+}
+
+// パース後の情報アイテム
+model IntelItem {
+  id          String       @id @default(cuid())
+  rawPageId   String
+  type        IntelType    // tender, subsidy, news
+  title       String
+  body        String       @db.Text
+  publishedAt DateTime?
+  url         String
+  tags        Json         @default("[]") // ["IT関連", "建設", "補助金"]など
+  score       Float?       // ビジネス機会度スコア（オプション）
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  rawPage     RawPage      @relation(fields: [rawPageId], references: [id], onDelete: Cascade)
+
+  @@index([type])
+  @@index([publishedAt])
+  @@index([createdAt])
+}
+
+enum SiteType {
+  tender      // 入札情報
+  subsidy     // 補助金情報
+  regulation  // 条例・規制
+  news        // お知らせ
+}
+
+enum IntelType {
+  tender   // 入札案件
+  subsidy  // 補助金
+  news     // ニュース
+}
