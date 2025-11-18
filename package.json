@@ -13,16 +13,20 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:seed": "tsx src/scripts/seed.ts",
-    "seed": "tsx src/scripts/seed.ts",
+    "db:seed": "tsx src/scripts/seed-full.ts",
+    "seed": "tsx src/scripts/seed-full.ts",
+    "seed:basic": "tsx src/scripts/seed.ts",
     "scrape:example": "tsx src/scripts/scrape-example.ts",
     "parse": "tsx src/scripts/parse-raw-pages.ts",
     "score": "tsx src/scripts/score-items.ts",
+    "cli": "tsx src/cli/index.ts",
     "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@prisma/client": "^5.7.1",
+    "commander": "^11.1.0",
     "next": "^14.0.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

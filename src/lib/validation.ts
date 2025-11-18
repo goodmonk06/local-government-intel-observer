@@ -50,8 +50,8 @@ export const createRawPageSchema = z.object({
 // WatchList validation schemas
 export const createWatchListSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  description: z.string().optional(),
-  userId: z.string().optional().default('system'),
+  description: z.string().optional().nullable(),
+  userId: z.string().min(1, 'User ID is required'),
   keywords: z.array(z.string()).optional().default([]),
   prefectures: z.array(z.string()).optional().default([]),
   types: z.array(z.nativeEnum(IntelType)).optional().default([]),
@@ -71,18 +71,18 @@ export const updateWatchListSchema = z.object({
 
 // Alert validation schemas
 export const createAlertSchema = z.object({
-  watchListId: z.string().cuid().optional().nullable(),
+  watchListId: z.string().optional().nullable(),
   name: z.string().min(1, 'Name is required'),
-  description: z.string().optional(),
-  userId: z.string().optional().default('system'),
+  description: z.string().optional().nullable(),
+  userId: z.string().min(1, 'User ID is required'),
   triggerType: z.nativeEnum(AlertTrigger),
   conditions: z.record(z.any()).optional().default({}),
-  notifyChannels: z.array(z.enum(['email', 'slack', 'webhook'])).optional().default([]),
+  notifyChannels: z.array(z.enum(['email', 'slack', 'webhook'])).min(1, 'At least one notification channel is required'),
   isActive: z.boolean().optional().default(true),
 })
 
 export const updateAlertSchema = z.object({
-  watchListId: z.string().cuid().optional().nullable(),
+  watchListId: z.string().optional().nullable(),
   name: z.string().min(1).optional(),
   description: z.string().optional().nullable(),
   triggerType: z.nativeEnum(AlertTrigger).optional(),
@@ -93,7 +93,7 @@ export const updateAlertSchema = z.object({
 
 // UserPreference validation schemas
 export const createUserPreferenceSchema = z.object({
-  userId: z.string().optional().default('system'),
+  userId: z.string().min(1, 'User ID is required'),
   notificationEmail: z.string().email().optional().nullable(),
   slackWebhookUrl: z.string().url().optional().nullable(),
   scoringWeights: z.record(z.number()).optional().default({}),

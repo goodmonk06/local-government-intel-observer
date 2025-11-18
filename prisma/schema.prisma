@@ -161,9 +161,9 @@ model ActivityLog {
   userAgent   String?
   createdAt   DateTime     @default(now())
 
-  intelItem   IntelItem?   @relation(fields: [entityId], references: [id], onDelete: SetNull)
-  watchList   WatchList?   @relation(fields: [entityId], references: [id], onDelete: SetNull)
-  alert       Alert?       @relation(fields: [entityId], references: [id], onDelete: SetNull)
+  intelItem   IntelItem?   @relation(fields: [entityId], references: [id], onDelete: SetNull, map: "activitylog_intelitem_fk")
+  watchList   WatchList?   @relation(fields: [entityId], references: [id], onDelete: SetNull, map: "activitylog_watchlist_fk")
+  alert       Alert?       @relation(fields: [entityId], references: [id], onDelete: SetNull, map: "activitylog_alert_fk")
 
   @@index([userId])
   @@index([action])
