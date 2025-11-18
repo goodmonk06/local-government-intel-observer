@@ -56,13 +56,118 @@ model IntelItem {
   url         String
   tags        Json         @default("[]") // ["IT関連", "建設", "補助金"]など
   score       Float?       // ビジネス機会度スコア（オプション）
+  metadata    Json         @default("{}") // 追加メタデータ（予算額、締切等）
+  status      IntelItemStatus @default(NEW)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
   rawPage     RawPage      @relation(fields: [rawPageId], references: [id], onDelete: Cascade)
+  snapshots   IntelItemSnapshot[]
+  activityLogs ActivityLog[]
 
   @@index([type])
   @@index([publishedAt])
+  @@index([createdAt])
+  @@index([status])
+  @@index([score])
+}
+
+// IntelItemの履歴スナップショット
+model IntelItemSnapshot {
+  id           String    @id @default(cuid())
+  intelItemId  String
+  title        String
+  body         String    @db.Text
+  score        Float?
+  tags         Json      @default("[]")
+  metadata     Json      @default("{}")
+  snapshotAt   DateTime  @default(now())
+
+  intelItem    IntelItem @relation(fields: [intelItemId], references: [id], onDelete: Cascade)
+
+  @@index([intelItemId])
+  @@index([snapshotAt])
+}
+
+// ウォッチリスト（ユーザー定義の監視リスト）
+model WatchList {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  userId      String    @default("system") // 将来的にUser modelと連携
+  keywords    Json      @default("[]")     // 監視キーワード配列
+  prefectures Json      @default("[]")     // 監視対象都道府県
+  types       Json      @default("[]")     // 監視対象タイプ
+  minScore    Float?                       // 最小スコア閾値
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  alerts      Alert[]
+  activityLogs ActivityLog[]
+
+  @@index([userId])
+  @@index([isActive])
+}
+
+// アラート設定
+model Alert {
+  id            String      @id @default(cuid())
+  watchListId   String?
+  name          String
+  description   String?
+  userId        String      @default("system")
+  triggerType   AlertTrigger
+  conditions    Json        @default("{}") // アラート条件（スコア閾値、キーワードマッチ等）
+  notifyChannels Json       @default("[]") // 通知チャネル ["email", "slack", "webhook"]
+  isActive      Boolean     @default(true)
+  lastTriggeredAt DateTime?
+  triggerCount  Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  watchList     WatchList?  @relation(fields: [watchListId], references: [id], onDelete: SetNull)
+  activityLogs  ActivityLog[]
+
+  @@index([userId])
+  @@index([isActive])
+  @@index([triggerType])
+}
+
+// ユーザー設定
+model UserPreference {
+  id                 String   @id @default(cuid())
+  userId             String   @unique @default("system")
+  notificationEmail  String?
+  slackWebhookUrl    String?
+  scoringWeights     Json     @default("{}") // スコアリングの重み設定
+  defaultFilters     Json     @default("{}") // デフォルトフィルター設定
+  uiPreferences      Json     @default("{}") // UI表示設定
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// アクティビティログ（監査証跡）
+model ActivityLog {
+  id          String       @id @default(cuid())
+  userId      String       @default("system")
+  action      ActivityAction
+  entityType  String       // "IntelItem", "WatchList", "Alert" など
+  entityId    String?
+  metadata    Json         @default("{}")
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime     @default(now())
+
+  intelItem   IntelItem?   @relation(fields: [entityId], references: [id], onDelete: SetNull)
+  watchList   WatchList?   @relation(fields: [entityId], references: [id], onDelete: SetNull)
+  alert       Alert?       @relation(fields: [entityId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
   @@index([createdAt])
 }
 
@@ -77,4 +182,32 @@ enum IntelType {
   tender   // 入札案件
   subsidy  // 補助金
   news     // ニュース
+}
+
+enum IntelItemStatus {
+  NEW          // 新規
+  REVIEWED     // レビュー済み
+  STARRED      // スター付き
+  ARCHIVED     // アーカイブ
+  DISMISSED    // 却下
+}
+
+enum AlertTrigger {
+  HIGH_SCORE       // 高スコア検出
+  KEYWORD_MATCH    // キーワードマッチ
+  NEW_ITEM         // 新規アイテム
+  DEADLINE_APPROACHING // 締切接近
+  CUSTOM           // カスタム条件
+}
+
+enum ActivityAction {
+  CREATE           // 作成
+  UPDATE           // 更新
+  DELETE           // 削除
+  VIEW             // 閲覧
+  SCRAPE           // スクレイピング実行
+  PARSE            // パース実行
+  SCORE            // スコアリング実行
+  ALERT_TRIGGERED  // アラート発火
+  EXPORT           // エクスポート
 }

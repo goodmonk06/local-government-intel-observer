@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { SiteType, IntelType } from '@prisma/client'
+import { SiteType, IntelType, IntelItemStatus, AlertTrigger, ActivityAction } from '@prisma/client'
 
 // SourceSite validation schemas
 export const createSourceSiteSchema = z.object({
@@ -47,8 +47,97 @@ export const createRawPageSchema = z.object({
   hash: z.string(),
 })
 
+// WatchList validation schemas
+export const createWatchListSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  description: z.string().optional(),
+  userId: z.string().optional().default('system'),
+  keywords: z.array(z.string()).optional().default([]),
+  prefectures: z.array(z.string()).optional().default([]),
+  types: z.array(z.nativeEnum(IntelType)).optional().default([]),
+  minScore: z.number().min(0).max(100).optional().nullable(),
+  isActive: z.boolean().optional().default(true),
+})
+
+export const updateWatchListSchema = z.object({
+  name: z.string().min(1).optional(),
+  description: z.string().optional().nullable(),
+  keywords: z.array(z.string()).optional(),
+  prefectures: z.array(z.string()).optional(),
+  types: z.array(z.nativeEnum(IntelType)).optional(),
+  minScore: z.number().min(0).max(100).optional().nullable(),
+  isActive: z.boolean().optional(),
+})
+
+// Alert validation schemas
+export const createAlertSchema = z.object({
+  watchListId: z.string().cuid().optional().nullable(),
+  name: z.string().min(1, 'Name is required'),
+  description: z.string().optional(),
+  userId: z.string().optional().default('system'),
+  triggerType: z.nativeEnum(AlertTrigger),
+  conditions: z.record(z.any()).optional().default({}),
+  notifyChannels: z.array(z.enum(['email', 'slack', 'webhook'])).optional().default([]),
+  isActive: z.boolean().optional().default(true),
+})
+
+export const updateAlertSchema = z.object({
+  watchListId: z.string().cuid().optional().nullable(),
+  name: z.string().min(1).optional(),
+  description: z.string().optional().nullable(),
+  triggerType: z.nativeEnum(AlertTrigger).optional(),
+  conditions: z.record(z.any()).optional(),
+  notifyChannels: z.array(z.enum(['email', 'slack', 'webhook'])).optional(),
+  isActive: z.boolean().optional(),
+})
+
+// UserPreference validation schemas
+export const createUserPreferenceSchema = z.object({
+  userId: z.string().optional().default('system'),
+  notificationEmail: z.string().email().optional().nullable(),
+  slackWebhookUrl: z.string().url().optional().nullable(),
+  scoringWeights: z.record(z.number()).optional().default({}),
+  defaultFilters: z.record(z.any()).optional().default({}),
+  uiPreferences: z.record(z.any()).optional().default({}),
+})
+
+export const updateUserPreferenceSchema = z.object({
+  notificationEmail: z.string().email().optional().nullable(),
+  slackWebhookUrl: z.string().url().optional().nullable(),
+  scoringWeights: z.record(z.number()).optional(),
+  defaultFilters: z.record(z.any()).optional(),
+  uiPreferences: z.record(z.any()).optional(),
+})
+
+// Updated IntelItem schemas with new fields
+export const updateIntelItemSchema = z.object({
+  status: z.nativeEnum(IntelItemStatus).optional(),
+  score: z.number().min(0).max(100).optional().nullable(),
+  tags: z.array(z.string()).optional(),
+  metadata: z.record(z.any()).optional(),
+})
+
+// Activity Log schema
+export const createActivityLogSchema = z.object({
+  userId: z.string().optional().default('system'),
+  action: z.nativeEnum(ActivityAction),
+  entityType: z.string(),
+  entityId: z.string().optional().nullable(),
+  metadata: z.record(z.any()).optional().default({}),
+  ipAddress: z.string().optional().nullable(),
+  userAgent: z.string().optional().nullable(),
+})
+
 export type CreateSourceSiteInput = z.infer<typeof createSourceSiteSchema>
 export type UpdateSourceSiteInput = z.infer<typeof updateSourceSiteSchema>
 export type CreateIntelItemInput = z.infer<typeof createIntelItemSchema>
+export type UpdateIntelItemInput = z.infer<typeof updateIntelItemSchema>
 export type IntelQuery = z.infer<typeof intelQuerySchema>
 export type CreateRawPageInput = z.infer<typeof createRawPageSchema>
+export type CreateWatchListInput = z.infer<typeof createWatchListSchema>
+export type UpdateWatchListInput = z.infer<typeof updateWatchListSchema>
+export type CreateAlertInput = z.infer<typeof createAlertSchema>
+export type UpdateAlertInput = z.infer<typeof updateAlertSchema>
+export type CreateUserPreferenceInput = z.infer<typeof createUserPreferenceSchema>
+export type UpdateUserPreferenceInput = z.infer<typeof updateUserPreferenceSchema>
+export type CreateActivityLogInput = z.infer<typeof createActivityLogSchema>
